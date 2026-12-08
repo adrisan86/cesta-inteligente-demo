@@ -1,0 +1,10 @@
+<!doctype html>
+<html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Demo de planificación de la compra con precios ficticios y lista local.">
+<title>Cesta Inteligente · Demo</title><link rel="stylesheet" href="./style.css">
+<body><header><div class="wrap mast"><div class="wordmark"><span aria-hidden="true">▦</span> Cesta Inteligente</div><span class="flag">DEMO · DATOS FICTICIOS</span></div></header>
+<main class="wrap"><section class="intro"><p class="eyebrow">01 / PLANIFICA ANTES DE SALIR</p><h1>Tu compra,<br><em>bajo control.</em></h1><p>Compara una cesta entre tiendas inventadas. Prueba cuántas paradas te compensan.</p></section>
+<div class="layout"><section class="panel" aria-labelledby="catalog-title"><div class="section-head"><div><p class="eyebrow">CATÁLOGO DE EJEMPLO</p><h2 id="catalog-title">Elige productos</h2></div><button type="button" id="sample" class="quiet">Cargar ejemplo</button></div><div class="toolbar"><label for="filter">Buscar</label><input id="filter" type="search" placeholder="Arroz, manzanas…"><label class="pin"><input type="checkbox" id="onlyFav"> Solo favoritos</label></div><p class="hint">Los precios de cada fila corresponden al formato mostrado.</p><div id="catalog"></div></section>
+<section class="panel plan" aria-labelledby="plan-title"><p class="eyebrow">TU LISTA</p><h2 id="plan-title">Compara la cesta</h2><p class="hint">Se guarda solo en este navegador.</p><div id="basket" aria-live="polite"></div><div id="totals" aria-live="polite"></div><button type="button" id="clear" class="quiet">Vaciar lista</button></section></div>
+<footer>Ejercicio de software, no un comparador comercial. Tiendas y precios simulados; no consulta fuentes externas.</footer></main>
+<script type="module" src="./app.mjs"></script></body></html>
