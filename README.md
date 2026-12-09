@@ -1,4 +1,4 @@
-# Cesta Inteligente · Demo
+# Smart Grocery Basket
 
 Planificador de compra de ejemplo, en español, para comparar el coste de una lista completa en una sola tienda con el menor coste repartido entre varias. Incluye favoritos, buscador, cantidades, artículos no disponibles y lista de ejemplo.
 
