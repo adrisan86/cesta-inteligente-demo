@@ -20,23 +20,58 @@ export function clean(raw) {
  }
  return out;
 }
-export function compare(raw) {
+// The demo has three stores. Evaluate each non-empty subset (7 options),
+// then buy each item at the best price within that subset.
+function route(selected, quantities, stores, extraStopCents) {
+ const items = [];
+ let subtotal = 0;
+ for (const p of selected) {
+  let best = null;
+  for (const index of stores) {
+   const price = p.prices[index];
+   if (price != null && (!best || price < best.price)) best = {index, price};
+  }
+  if (!best) return null;
+  const qty = quantities[p.id];
+  subtotal += best.price * qty;
+  items.push({shop: shops[best.index], name:p.name, qty});
+ }
+ const stops = new Set(items.map(item => item.shop)).size;
+ const travel = (stops - 1) * extraStopCents;
+ return {subtotal, travel, total: subtotal + travel, stops, items};
+}
+
+export function compare(raw, extraStopCents = 0) {
+ if (!Number.isSafeInteger(extraStopCents) || extraStopCents < 0 || extraStopCents > 10000) {
+  throw new RangeError('El coste por parada debe estar entre 0 y 10 000 céntimos.');
+ }
  const {quantities} = clean(raw);
  const selected = products.filter(p => quantities[p.id]);
- if(!selected.length) return {rows:[], split:null, allInOne:null};
- const rows = shops.map((shop,i)=>({shop,total:0,missing:[],items:[]}));
- let splitTotal=0;
- const splitItems=[];
- for(const p of selected){
-  const qty=quantities[p.id];
-  const best = p.prices.reduce((a,n,i)=>n===null?a:(a===null || n<a.price?{index:i,price:n}:a),null);
-  for(const [i,row] of rows.entries()){
-   if(p.prices[i]===null) row.missing.push(p.name);
-   else { row.total+= p.prices[i]*qty; row.items.push(p.name); }
+ if (!selected.length) return {rows:[], split:null, allInOne:null};
+ const rows = shops.map((shop, i) => {
+  const row = {shop, total:0, missing:[], items:[]};
+  for (const p of selected) {
+   if (p.prices[i] == null) row.missing.push(p.name);
+   else {
+    row.total += p.prices[i] * quantities[p.id];
+    row.items.push(p.name);
+   }
   }
-  splitTotal += best.price*qty;
-  splitItems.push({shop:shops[best.index],name:p.name,qty});
+  return row;
+ });
+ const allInOne = rows.filter(r => !r.missing.length).sort((a,b) => a.total - b.total)[0] ?? null;
+ const unavailable = selected.filter(p => shops.every((_,i) => p.prices[i] == null)).map(p => p.name);
+ if (unavailable.length) return {rows, allInOne, split:null, recommended:null, unavailable};
+
+ const routes = [];
+ for (let mask = 1; mask < 2 ** shops.length; mask++) {
+  const subset = shops.map((_,i) => i).filter(i => mask & (1 << i));
+  const candidate = route(selected, quantities, subset, extraStopCents);
+  if (candidate) routes.push(candidate);
  }
- const allInOne = rows.filter(r=>!r.missing.length).sort((a,b)=>a.total-b.total)[0]??null;
- return {rows,allInOne,split:{total:splitTotal,items:splitItems,stops:new Set(splitItems.map(x=>x.shop)).size}};
+ // If two routes cost the same, prefer fewer stops.
+ const cheapest = routes.slice().sort((a,b) => a.subtotal - b.subtotal || a.stops - b.stops)[0];
+ const recommended = routes.sort((a,b) => a.total - b.total || a.stops - b.stops)[0];
+ const split = {total:cheapest.subtotal, items:cheapest.items, stops:cheapest.stops};
+ return {rows, allInOne, split, recommended, unavailable};
 }

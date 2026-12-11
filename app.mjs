@@ -40,6 +40,10 @@ function result(title,amount,detail){
 function renderPlan(){
  const b=el('basket'), totals=el('totals');b.replaceChildren();totals.replaceChildren();
  const count=Object.keys(state.quantities).length;el('clear').disabled=!count;
+ el('jump').textContent='Ir a mi lista ('+Object.values(state.quantities).reduce((a,b)=>a+b,0)+')';
+ const cost = Number(el('cost').value);
+ el('cost-label').textContent=money(cost);
+ el('cost').setAttribute('aria-valuetext',money(cost));
  if(!count){b.append(node('p','Añade un producto para empezar.','hint'));return;}
  for(const p of products.filter(p=>state.quantities[p.id])){
   const row=node('div',null,'cartline'), step=node('div',null,'controls');
@@ -47,9 +51,27 @@ function renderPlan(){
   step.children[0].dataset.control=p.id+'-minus';step.children[2].dataset.control=p.id+'-plus';
   row.append(node('strong',p.name),step);b.append(row);
  }
- const c=compare(state);
- if(c.allInOne)totals.append(result('Mejor en una sola tienda',money(c.allInOne.total),c.allInOne.shop));
- totals.append(result('Mejor precio repartiendo',money(c.split.total),c.split.stops+' '+(c.split.stops===1?'parada':'paradas')+' · '+c.split.items.map(x=>x.name+' ('+x.shop+')').join(', ')+'. No incluye desplazamiento.'));
+ const c=compare(state,cost);
+ const plan=c.recommended;
+ if(!plan) {
+  totals.append(result('Cesta incompleta','Sin disponibilidad',c.unavailable.join(', ')));
+ } else {
+  const title=plan.stops===1?'Una sola parada':plan.stops+' paradas';
+  const summary=result(title,money(plan.total),money(plan.subtotal)+' en productos + '+money(plan.travel)+' en desplazamientos');
+  summary.classList.add('recommendation');
+  for(const shop of shops){
+   const lines=plan.items.filter(item=>item.shop===shop);
+   if(!lines.length)continue;
+   summary.append(node('h3',shop),node('p',lines.map(item=>item.qty+' × '+item.name).join(' · ')));
+  }
+  if(c.allInOne){
+   const saving=c.allInOne.total-plan.total;
+   summary.append(node('p',saving>0?'Ahorras '+money(saving)+' frente a comprar todo en '+c.allInOne.shop+'.':'Visitar más tiendas no reduce el coste total.','saving'));
+  }else summary.append(node('p','Ninguna tienda tiene toda la lista.','saving'));
+  totals.append(summary);
+  if(c.allInOne)totals.append(result('Mejor en una sola tienda',money(c.allInOne.total),c.allInOne.shop));
+  if(cost>0&&c.split.stops>1)totals.append(result('Mínimo sin desplazamientos',money(c.split.total),c.split.stops+' paradas'));
+ }
  for(const r of c.rows)totals.append(result(r.shop,money(r.total),r.missing.length?'Subtotal. Sin existencias: '+r.missing.join(', '):'Cesta completa'));
 }
 function restore(id,which){(document.querySelector('[data-control="'+id+'-'+which+'"]')??el('filter')).focus();}
@@ -57,4 +79,5 @@ el('filter').addEventListener('input',()=>renderCatalog());
 el('onlyFav').addEventListener('change',()=>renderCatalog());
 el('sample').addEventListener('click',()=>{state.quantities={rice:1,milk:2,apple:1,tomato:1};save();renderPlan();});
 el('clear').addEventListener('click',()=>{state.quantities={};save();renderPlan();el('filter').focus();});
+el('cost').addEventListener('input',renderPlan);
 renderCatalog();renderPlan();
